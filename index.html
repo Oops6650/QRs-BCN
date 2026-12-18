@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Mur de missatges</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 1rem;
+        padding-top: 4rem;
+        background-color: #000000;
+        color: #ff2e2e;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      /* Selector de idioma en la esquina superior derecha */
+      .lang-selector {
+        position: fixed;
+        top: 0.75rem;
+        right: 0.75rem;
+        display: flex;
+        gap: 0.4rem;
+        background: #111111;
+        padding: 0.3rem;
+        border: 1px solid #ff2e2e;
+        border-radius: 999px;
+        z-index: 10;
+      }
+
+      .lang-btn {
+        background: transparent;
+        border: none;
+        border-radius: 999px;
+        font-size: 1.25rem;
+        line-height: 1;
+        padding: 0.35rem 0.5rem;
+        cursor: pointer;
+        opacity: 0.55;
+        transition: opacity 0.2s, background-color 0.2s, transform 0.1s;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .lang-btn.active {
+        opacity: 1;
+        background-color: #330000;
+      }
+
+      .lang-btn:active {
+        transform: scale(0.92);
+      }
+
+      .container {
+        width: 100%;
+        max-width: 680px;
+      }
+
+      h1 {
+        font-size: 1.75rem;
+        text-align: center;
+        margin: 0 0 1.25rem 0;
+        letter-spacing: 0.5px;
+      }
+
+      .admin-bar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        background: #2b0000;
+        border: 1px solid #ff2e2e;
+        border-radius: 10px;
+        padding: 0.55rem 0.9rem;
+        margin-bottom: 1rem;
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+
+      .admin-bar.visible {
+        display: flex;
+      }
+
+      .admin-exit {
+        background: #ff2e2e;
+        color: #000000;
+        border: none;
+        border-radius: 999px;
+        padding: 0.25rem 0.7rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      form {
+        display: flex;
+        gap: 0.6rem;
+        margin-bottom: 1.25rem;
+      }
+
+      input[type="text"] {
+        flex: 1;
+        min-width: 0;
+        padding: 0.85rem 1rem;
+        font-size: 1rem; /* 16px evita zoom automático en iOS */
+        font-family: inherit;
+        background-color: #0d0d0d;
+        color: #ff2e2e;
+        border: 1.5px solid #ff2e2e;
+        border-radius: 12px;
+        outline: none;
+      }
+
+      input[type="text"]::placeholder {
+        color: rgba(255, 46, 46, 0.55);
+      }
+
+      input[type="text"]:focus {
+        border-color: #ff5555;
+        box-shadow: 0 0 0 2px rgba(255, 46, 46, 0.25);
+      }
+
+      button[type="submit"] {
+        flex-shrink: 0;
+        padding: 0.85rem 1.15rem;
+        font-size: 1rem;
+        font-weight: 700;
+        background-color: #ff2e2e;
+        color: #000000;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: opacity 0.2s, transform 0.1s;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      button[type="submit"]:active {
+        transform: scale(0.98);
+        opacity: 0.9;
+      }
+
+      button[type="submit"]:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .status {
+        text-align: center;
+        font-size: 0.9rem;
+        min-height: 1.2rem;
+        margin-bottom: 0.5rem;
+      }
+
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+      }
+
+      li {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        background-color: #0d0d0d;
+        border: 1px solid #660000;
+        padding: 0.7rem 0.9rem;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        line-height: 1.2;
+      }
+
+      .msg-text {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .msg-date {
+        flex-shrink: 0;
+        font-size: 0.75rem;
+        opacity: 0.75;
+        white-space: nowrap;
+      }
+
+      .reactions {
+        display: flex;
+        gap: 0.35rem;
+        flex-shrink: 0;
+      }
+
+      .react-btn,
+      .delete-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        background: #140000;
+        color: #ff2e2e;
+        border: 1px solid #660000;
+        border-radius: 999px;
+        padding: 0.25rem 0.55rem;
+        font-size: 0.82rem;
+        font-family: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .react-btn:active,
+      .delete-btn:active {
+        transform: scale(0.94);
+      }
+
+      .react-btn.active {
+        background: #ff2e2e;
+        color: #000000;
+        border-color: #ff2e2e;
+        font-weight: 700;
+      }
+
+      .delete-btn {
+        border-color: #ff2e2e;
+      }
+
+      .empty {
+        justify-content: center;
+        opacity: 0.65;
+        border-style: dashed;
+      }
+
+      @media (max-width: 480px) {
+        .msg-date {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Selector de idioma -->
+    <div class="lang-selector" role="group" aria-label="Language selector">
+      <button type="button" class="lang-btn" data-lang="ca" title="Català" aria-label="Català">
+        <svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true" style="display:block;border-radius:2px;">
+          <rect width="24" height="16" fill="#FCDD09"/>
+          <rect y="1.77" width="24" height="1.77" fill="#DA121A"/>
+          <rect y="5.33" width="24" height="1.77" fill="#DA121A"/>
+          <rect y="8.88" width="24" height="1.77" fill="#DA121A"/>
+          <rect y="12.44" width="24" height="1.77" fill="#DA121A"/>
+        </svg>
+      </button>
+      <button type="button" class="lang-btn" data-lang="es" title="Español" aria-label="Español">
+        🇪🇸
+      </button>
+      <button type="button" class="lang-btn" data-lang="en" title="English" aria-label="English">
+        🇬🇧
+      </button>
+    </div>
+
+    <div class="container">
+      <h1 id="title">Mur de missatges</h1>
+
+      <div id="adminBar" class="admin-bar">
+        <span id="adminLabel">Mode administrador actiu</span>
+        <button type="button" id="adminExitBtn" class="admin-exit">Sortir</button>
+      </div>
+
+      <form id="form">
+        <input
+          id="texto"
+          type="text"
+          maxlength="500"
+          placeholder="Explica un acudit..."
+          required
+        />
+        <button type="submit" id="submitBtn">Publicar</button>
+      </form>
+
+      <div id="status" class="status" aria-live="polite"></div>
+
+      <ul id="lista"></ul>
+    </div>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+      import {
+        getDatabase,
+        ref,
+        push,
+        set,
+        remove,
+        onValue,
+        serverTimestamp,
+        runTransaction
+      } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+      const i18n = {
+        ca: {
+          locale: "ca-ES",
+          title: "Mur de missatges",
+          placeholders: [
+            "Explica un acudit...",
+            "D'on ets?",
+            "Recomana un lloc per menjar...",
+            "Una opinió impopular?",
+            "Què estàs fent ara mateix?",
+            "La millor cançó del moment...",
+            "Un consell ràpid per avui..."
+          ],
+          button: "Publicar",
+          sending: "Enviant...",
+          empty: "Encara no hi ha missatges.",
+          error: "Error en publicar. Torna-ho a provar.",
+          voteError: "No s'ha pogut desar el vot.",
+          deleteError: "No s'ha pogut esborrar el missatge.",
+          deleteConfirm: "Segur que vols esborrar aquest missatge?",
+          adminLabel: "Mode administrador actiu",
+          adminExit: "Sortir"
+        },
+        es: {
+          locale: "es-ES",
+          title: "Muro de mensajes",
+          placeholders: [
+            "Cuenta un chiste...",
+            "¿De dónde eres?",
+            "Recomienda un sitio para comer...",
+            "¿Una opinión impopular?",
+            "¿Qué estás haciendo ahora mismo?",
+            "La mejor canción del momento...",
+            "Un consejo rápido para hoy..."
+          ],
+          button: "Publicar",
+          sending: "Enviando...",
+          empty: "Aún no hay mensajes.",
+          error: "Error al publicar. Inténtalo de nuevo.",
+          voteError: "No se pudo guardar el voto.",
+          deleteError: "No se pudo borrar el mensaje.",
+          deleteConfirm: "¿Seguro que quieres borrar este mensaje?",
+          adminLabel: "Modo administrador activo",
+          adminExit: "Salir"
+        },
+        en: {
+          locale: "en-GB",
+          title: "Message wall",
+          placeholders: [
+            "Tell a joke...",
+            "Where are you from?",
+            "Recommend a place to eat...",
+            "An unpopular opinion?",
+            "What are you doing right now?",
+            "Best song right now...",
+            "A quick tip for today..."
+          ],
+          button: "Post",
+          sending: "Sending...",
+          empty: "No messages yet.",
+          error: "Error posting. Please try again.",
+          voteError: "Could not save your vote.",
+          deleteError: "Could not delete the message.",
+          deleteConfirm: "Are you sure you want to delete this message?",
+          adminLabel: "Admin mode active",
+          adminExit: "Exit"
+        }
+      };
+
+      let currentLang = localStorage.getItem("lang") || "ca";
+      let isAdmin = false;
+      let lastMessages = [];
+      let placeholderIndex = 0;
+
+      let userVotes = {};
+      try {
+        userVotes = JSON.parse(localStorage.getItem("userVotes") || "{}");
+      } catch {
+        userVotes = {};
+      }
+
+      const titleEl = document.getElementById("title");
+      const adminBarEl = document.getElementById("adminBar");
+      const adminLabelEl = document.getElementById("adminLabel");
+      const adminExitBtn = document.getElementById("adminExitBtn");
+      const inputEl = document.getElementById("texto");
+      const submitBtn = document.getElementById("submitBtn");
+      const statusEl = document.getElementById("status");
+      const listaEl = document.getElementById("lista");
+      const langBtns = document.querySelectorAll(".lang-btn");
+
+      // Rotación de placeholders cada 3 segundos
+      function updatePlaceholder() {
+        const list = i18n[currentLang].placeholders;
+        inputEl.placeholder = list[placeholderIndex % list.length];
+      }
+
+      setInterval(() => {
+        if (inputEl.value.length === 0) {
+          placeholderIndex++;
+          updatePlaceholder();
+        }
+      }, 3000);
+
+      function updateAdminUI() {
+        adminBarEl.classList.toggle("visible", isAdmin);
+        adminLabelEl.textContent = i18n[currentLang].adminLabel;
+        adminExitBtn.textContent = i18n[currentLang].adminExit;
+        renderMessages();
+      }
+
+      adminExitBtn.addEventListener("click", () => {
+        isAdmin = false;
+        updateAdminUI();
+      });
+
+      function formatDate(timestamp) {
+        if (!timestamp) return "";
+        const d = new Date(timestamp);
+        return d.toLocaleString(i18n[currentLang].locale, {
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      }
+
+      function sortMessages(items) {
+        return [...items].sort((a, b) => {
+          const scoreA = (a.likes || 0) - (a.dislikes || 0);
+          const scoreB = (b.likes || 0) - (b.dislikes || 0);
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          return (b.creadoEn || 0) - (a.creadoEn || 0);
+        });
+      }
+
+      async function handleVote(msgId, type) {
+        const previous = userVotes[msgId] || null;
+        statusEl.textContent = "";
+
+        try {
+          if (previous === type) {
+            const targetRef = ref(db, `mensajes/${msgId}/${type === "like" ? "likes" : "dislikes"}`);
+            await runTransaction(targetRef, (val) => Math.max(0, (val || 0) - 1));
+            delete userVotes[msgId];
+          } else {
+            const addRef = ref(db, `mensajes/${msgId}/${type === "like" ? "likes" : "dislikes"}`);
+            await runTransaction(addRef, (val) => (val || 0) + 1);
+
+            if (previous) {
+              const remRef = ref(db, `mensajes/${msgId}/${previous === "like" ? "likes" : "dislikes"}`);
+              await runTransaction(remRef, (val) => Math.max(0, (val || 0) - 1));
+            }
+
+            userVotes[msgId] = type;
+          }
+
+          localStorage.setItem("userVotes", JSON.stringify(userVotes));
+          renderMessages();
+        } catch (err) {
+          console.error(err);
+          statusEl.textContent = i18n[currentLang].voteError;
+        }
+      }
+
+      async function handleDelete(msgId) {
+        if (!confirm(i18n[currentLang].deleteConfirm)) return;
+        statusEl.textContent = "";
+
+        try {
+          await remove(ref(db, `mensajes/${msgId}`));
+          delete userVotes[msgId];
+          localStorage.setItem("userVotes", JSON.stringify(userVotes));
+        } catch (err) {
+          console.error(err);
+          statusEl.textContent = i18n[currentLang].deleteError;
+        }
+      }
+
+      function renderMessages() {
+        listaEl.innerHTML = "";
+        if (lastMessages.length === 0) {
+          const li = document.createElement("li");
+          li.className = "empty";
+          li.textContent = i18n[currentLang].empty;
+          listaEl.appendChild(li);
+          return;
+        }
+
+        const ordered = sortMessages(lastMessages);
+
+        for (const item of ordered) {
+          const li = document.createElement("li");
+
+          const textSpan = document.createElement("span");
+          textSpan.className = "msg-text";
+          textSpan.textContent = item.texto;
+          textSpan.title = item.texto;
+
+          const dateSpan = document.createElement("span");
+          dateSpan.className = "msg-date";
+          dateSpan.textContent = formatDate(item.creadoEn);
+
+          const reactionsDiv = document.createElement("div");
+          reactionsDiv.className = "reactions";
+
+          const likeBtn = document.createElement("button");
+          likeBtn.type = "button";
+          likeBtn.className = "react-btn" + (userVotes[item.id] === "like" ? " active" : "");
+          likeBtn.textContent = `👍 ${item.likes || 0}`;
+          likeBtn.addEventListener("click", () => handleVote(item.id, "like"));
+
+          const dislikeBtn = document.createElement("button");
+          dislikeBtn.type = "button";
+          dislikeBtn.className = "react-btn" + (userVotes[item.id] === "dislike" ? " active" : "");
+          dislikeBtn.textContent = `👎 ${item.dislikes || 0}`;
+          dislikeBtn.addEventListener("click", () => handleVote(item.id, "dislike"));
+
+          reactionsDiv.appendChild(likeBtn);
+          reactionsDiv.appendChild(dislikeBtn);
+
+          if (isAdmin) {
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "delete-btn";
+            delBtn.textContent = "🗑️";
+            delBtn.addEventListener("click", () => handleDelete(item.id));
+            reactionsDiv.appendChild(delBtn);
+          }
+
+          li.appendChild(textSpan);
+          li.appendChild(dateSpan);
+          li.appendChild(reactionsDiv);
+          listaEl.appendChild(li);
+        }
+      }
+
+      function applyLanguage(lang) {
+        if (!i18n[lang]) lang = "ca";
+        currentLang = lang;
+        localStorage.setItem("lang", lang);
+
+        document.documentElement.lang = lang;
+        document.title = i18n[lang].title;
+        titleEl.textContent = i18n[lang].title;
+        updatePlaceholder();
+        adminLabelEl.textContent = i18n[lang].adminLabel;
+        adminExitBtn.textContent = i18n[lang].adminExit;
+        if (!submitBtn.disabled) {
+          submitBtn.textContent = i18n[lang].button;
+        }
+
+        langBtns.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.lang === lang);
+        });
+
+        renderMessages();
+      }
+
+      langBtns.forEach((btn) => {
+        btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
+      });
+
+      applyLanguage(currentLang);
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyCSoAkJnjiRWHqtPlUIkdGVCX9qwx36vew",
+        authDomain: "qrs-bcn.firebaseapp.com",
+        databaseURL: "https://qrs-bcn-default-rtdb.europe-west1.firebasedatabase.app/",
+        projectId: "qrs-bcn",
+        storageBucket: "qrs-bcn.firebasestorage.app",
+        messagingSenderId: "266188990021",
+        appId: "1:266188990021:web:25e45759971b2a799ae52c"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const db = getDatabase(app);
+      const mensajesRef = ref(db, "mensajes");
+
+      document.getElementById("form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const texto = inputEl.value.trim();
+        if (!texto) return;
+
+        // Comando secreto /admin
+        if (texto.toLowerCase() === "/admin") {
+          isAdmin = !isAdmin;
+          inputEl.value = "";
+          statusEl.textContent = "";
+          updateAdminUI();
+          return;
+        }
+
+        statusEl.textContent = "";
+        submitBtn.disabled = true;
+        submitBtn.textContent = i18n[currentLang].sending;
+
+        const nuevoRef = push(mensajesRef);
+        const nuevoId = nuevoRef.key;
+
+        // Marcar el like ANTES de guardar para que onValue ya lo pinte activo
+        userVotes[nuevoId] = "like";
+        localStorage.setItem("userVotes", JSON.stringify(userVotes));
+
+        try {
+          await set(nuevoRef, {
+            texto,
+            creadoEn: serverTimestamp(),
+            likes: 1,
+            dislikes: 0
+          });
+          inputEl.value = "";
+          renderMessages();
+        } catch (err) {
+          delete userVotes[nuevoId];
+          localStorage.setItem("userVotes", JSON.stringify(userVotes));
+          console.error(err);
+          statusEl.textContent = i18n[currentLang].error;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = i18n[currentLang].button;
+        }
+      });
+
+      onValue(mensajesRef, (snapshot) => {
+        const items = [];
+        snapshot.forEach((child) => {
+          items.push({ id: child.key, ...child.val() });
+        });
+        lastMessages = items;
+        renderMessages();
+      });
+    </script>
+  </body>
+</html>
